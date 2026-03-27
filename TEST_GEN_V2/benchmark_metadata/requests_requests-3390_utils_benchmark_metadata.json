@@ -1,0 +1,66 @@
+{
+  "requests": {
+    "requests-3390_utils": {
+      "pytest tests/test_requests.py::TestRequests::test_header_value_not_str": {
+        "context": {
+          "chain_index": 1,
+          "selector": "tests/test_requests.py::TestRequests::test_header_value_not_str",
+          "focal_method": "requests.api.get",
+          "triggering_method": "requests.utils.check_header_validity"
+        },
+        "benchmark": {
+          "test_file": "tests/test_requests.py",
+          "test_function": "TestRequests.test_header_value_not_str",
+          "test_source": "def test_header_value_not_str(self, httpbin):\n    \"\"\"Ensure the header value is of type string or bytes as\n    per discussion in GH issue #3386\n    \"\"\"\n    headers_int = {'foo': 3}\n    headers_dict = {'bar': {'foo':'bar'}}\n    headers_list = {'baz': ['foo', 'bar']}\n\n    # Test for int\n    with pytest.raises(InvalidHeader):\n        r = requests.get(httpbin('get'), headers=headers_int)\n    # Test for dict\n    with pytest.raises(InvalidHeader):\n        r = requests.get(httpbin('get'), headers=headers_dict)\n    # Test for list\n    with pytest.raises(InvalidHeader):\n        r = requests.get(httpbin('get'), headers=headers_list)",
+          "local_helper_sources": {}
+        },
+        "trigger_case": {
+          "nodeid": "tests/test_requests.py::TestRequests::test_header_value_not_str",
+          "param_case_id": null,
+          "inputs": {
+            "url": "httpbin('get')",
+            "headers": {
+              "foo": 3
+            }
+          },
+          "statement": "r = requests.get(httpbin('get'), headers=headers_int)",
+          "literals": [
+            "get"
+          ],
+          "none_defaults": {},
+          "failure_excerpt": "header = ('foo', 3)\n\n    def check_header_validity(header):\n        ...\n        if isinstance(value, bytes):\n            pat = _CLEAN_HEADER_REGEX_BYTE\n        else:\n            pat = _CLEAN_HEADER_REGEX_STR\n>       if not pat.match(value):\nE       TypeError: expected string or bytes-like object\n\nrequests/utils.py:753: TypeError",
+          "statement_call_names": [
+            "requests.get",
+            "httpbin"
+          ],
+          "local_helper_calls": []
+        },
+        "guidance": {
+          "fault_condition": "A request header value is not a str or bytes (e.g., int/dict/list), causing regex .match() in requests.utils.check_header_validity to receive a non-string/bytes object and raise TypeError instead of InvalidHeader.",
+          "mechanism": "Header validation chooses a regex based on whether the value is bytes; for other types it uses the str regex and calls pat.match(value) without coercion/type-checking, leading to TypeError for non-(str, bytes).",
+          "preserve": [
+            "Use requests.get(...) with headers=... so PreparedRequest.prepare_headers calls check_header_validity",
+            "Keep a header value that is not str/bytes (e.g., 3) to exercise the type-handling bug",
+            "Expect InvalidHeader to be raised by header validation (the intended behavior)"
+          ],
+          "avoid": [
+            "Using only valid header values (str or bytes), which will not trigger the TypeError path",
+            "Triggering InvalidHeader via leading whitespace or CR/LF injection (different validation failure mechanism)",
+            "Bypassing header preparation/validation (e.g., not passing headers at all)"
+          ],
+          "positive_axes": [
+            "Header value is a normal string without leading whitespace or CR/LF, e.g., {'foo': 'bar'}",
+            "Header value is bytes without leading whitespace or CR/LF, e.g., {'foo': b'bar'}",
+            "Header value is an empty string, e.g., {'foo': ''}"
+          ],
+          "negative_axes": [
+            "Header value is an int, e.g., {'foo': 3}",
+            "Header value is a dict, e.g., {'bar': {'foo': 'bar'}}",
+            "Header value is a list, e.g., {'baz': ['foo', 'bar']}"
+          ],
+          "standalone_equivalent": "import requests\nfrom requests.exceptions import InvalidHeader\n\n# Equivalent trigger: non-str/bytes header value\ntry:\n    requests.get('http://example.com', headers={'foo': 3})\nexcept Exception as e:\n    # Buggy behavior: TypeError: expected string or bytes-like object\n    raise\n"
+        }
+      }
+    }
+  }
+}

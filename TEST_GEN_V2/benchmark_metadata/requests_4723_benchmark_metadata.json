@@ -1,0 +1,60 @@
+{
+  "requests": {
+    "requests-4723_utils": {
+      "pytest tests/test_utils.py::test_should_bypass_proxies": {
+        "context": {
+          "chain_index": 1,
+          "selector": "tests/test_utils.py::test_should_bypass_proxies",
+          "focal_method": "should_bypass_proxies",
+          "triggering_method": "is_ipv4_address"
+        },
+        "benchmark": {
+          "test_file": "/home/brijesh13/PIPELINE/RTED/data/typebugs/checkout_projects/requests/requests-4723_utils/focal/tests/test_utils.py",
+          "test_function": "test_should_bypass_proxies",
+          "test_source": "def test_should_bypass_proxies(url, expected, monkeypatch):\n    \"\"\"Tests for function should_bypass_proxies to check if proxy\n    can be bypassed or not\n    \"\"\"\n    monkeypatch.setenv('no_proxy', '192.168.0.0/24,127.0.0.1,localhost.localdomain,172.16.1.1, google.com:6000')\n    monkeypatch.setenv('NO_PROXY', '192.168.0.0/24,127.0.0.1,localhost.localdomain,172.16.1.1, google.com:6000')\n    assert should_bypass_proxies(url, no_proxy=None) == expected"
+        },
+        "trigger_case": {
+          "nodeid": "tests/test_utils.py::test_should_bypass_proxies[file:///some/path/on/disk-True]",
+          "param_case_id": "file:///some/path/on/disk-True",
+          "inputs": {
+            "url": "file:///some/path/on/disk",
+            "expected": true
+          },
+          "statement": "    assert should_bypass_proxies(url, no_proxy=None) == expected",
+          "literals": [
+            "None"
+          ],
+          "none_defaults": {
+            "no_proxy": null
+          },
+          "failure_excerpt": "============================= test session starts ==============================\nplatform linux -- Python 3.6.9, pytest-3.6.0, py-1.10.0, pluggy-0.6.0 -- /home/brijesh13/miniconda3/envs/requests-4723_env/bin/python\ncachedir: .pytest_cache\nrootdir: /home/brijesh13/PIPELINE/RTED/data/typebugs/checkout_projects/requests/requests-4723_utils/focal, inifile: pytest.ini\nplugins: timeouts-1.2.1, timeout-1.4.2, mock-0.11.0, httpbin-0.2.0, cov-2.4.0\nsetup timeout: 0.0s, execution timeout: 0.0s, teardown timeout: 0.0s\ncollecting ... collected 10 items\n\ntests/test_utils.py::test_should_bypass_proxies[http://192.168.0.1:5000/-True] PASSED [ 10%]\ntests/test_utils.py::test_should_bypass_proxies[http://192.168.0.1/-True] PASSED [ 20%]\ntests/test_utils.py::test_should_bypass_proxies[http://172.16.1.1/-True] PASSED [ 30%]\ntests/test_utils.py::test_should_bypass_proxies[http://172.16.1.1:5000/-True] PASSED [ 40%]\ntests/test_utils.py::test_should_bypass_proxies[http://localhost.localdomain:5000/v1.0/-True] PASSED [ 50%]\ntests/test_utils.py::test_should_bypass_proxies[http://google.com:6000/-True] PASSED [ 60%]\ntests/test_utils.py::test_should_bypass_proxies[http://172.16.1.12/-False] PASSED [ 70%]\ntests/test_utils.py::test_should_bypass_proxies[http://172.16.1.12:5000/-False] PASSED [ 80%]\ntests/test_utils.py::test_should_bypass_proxies[http://google.com:5000/v1.0/-False] PASSED [ 90%]\ntests/test_utils.py::test_should_bypass_proxies[file:///some/path/on/disk-True] FAILED [100%]\n\n=================================== FAILURES ===================================\n__________ test_should_bypass_proxies[file:///some/path/on/disk-True] __________\n\nurl = 'file:///some/path/on/disk', expected = True\nmonkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7ced7fd63d30>\n\n    @pytest.mark.parametrize(\n        'url, expected', (\n                ('http://192.168.0.1:5000/', True),\n                ('http://192.168.0.1/', True),\n                ('http://172.16.1.1/', True),\n                ('http://172.16.1.1:5000/', True),\n                ('http://localhost.localdomain:5000/v1.0/', True),\n                ('http://google.com:6000/', True),\n                ('http://172.16.1.12/', False),\n                ('http://172.16.1.12:5000/', False),\n                ('http://google.com:5000/v1.0/', False),\n                ('file:///some/path/on/disk', True),\n        ))\n    def test_should_bypass_proxies(url, expected, monkeypatch):\n        \"\"\"Tests for function should_bypass_proxies to check if proxy\n        can be bypassed or not\n        \"\"\"\n        monkeypatch.setenv('no_proxy', '192.168.0.0/24,127.0.0.1,localhost.localdomain,172.16.1.1, google.com:6000')\n        monkeypatch.setenv('NO_PROXY', '192.168.0.0/24,127.0.0.1,localhost.localdomain,172.16.1.1, google.com:6000')\n>       assert should_bypass_proxies(url, no_proxy=None) == expected\n\ntests/test_utils.py:633: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nrequests/utils.py:716: in should_bypass_proxies\n    if is_ipv4_address(parsed.hostname):\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nstring_ip = None\n\n    def is_ipv4_address(string_ip):\n        \"\"\"\n        :rtype: bool\n        \"\"\"\n        try:\n>           socket.inet_aton(string_ip)\nE           TypeError: inet_aton() argument 1 must be str, not None\n\nrequests/utils.py:640: TypeError\n====================== 1 failed, 9 passed in 0.10 seconds ======================\n"
+        },
+        "guidance": {
+          "fault_condition": "URL parses to hostname=None (e.g., file:// URLs). should_bypass_proxies calls is_ipv4_address(parsed.hostname) which passes None into socket.inet_aton, raising TypeError instead of returning True (bypass).",
+          "mechanism": "Missing guard for non-network schemes / absent hostname; is_ipv4_address assumes a non-None string.",
+          "preserve": [
+            "Existing behavior for http/https URLs with IPv4 hosts, CIDR entries, and host:port matching in no_proxy",
+            "Environment variable lookup semantics for no_proxy/NO_PROXY",
+            "Fallback to proxy_bypass for normal hostnames"
+          ],
+          "avoid": [
+            "Calling is_ipv4_address or string methods (endswith) with parsed.hostname=None",
+            "Changing matching rules for hostnames/ports or CIDR logic",
+            "Treating file:// as requiring proxy evaluation"
+          ],
+          "positive_axes": [
+            "scheme=file with hostname None => should_bypass_proxies returns True (bypass) without exception",
+            "scheme=http with IPv4 hostname and CIDR in no_proxy => True",
+            "scheme=http with hostname:port explicitly in no_proxy => True"
+          ],
+          "negative_axes": [
+            "http URL with hostname not in no_proxy and not matched by CIDR => False",
+            "http URL with different port than no_proxy host:port entry => False",
+            "hostname present but invalid IPv4 string should not crash; treated as non-IPv4 path"
+          ],
+          "standalone_equivalent": "In should_bypass_proxies: after parsed=urlparse(url), if parsed.hostname is None: return True (or at least skip IPv4/endswith checks and treat as bypass). Alternatively, make is_ipv4_address return False when input is None/non-str."
+        }
+      }
+    }
+  }
+}

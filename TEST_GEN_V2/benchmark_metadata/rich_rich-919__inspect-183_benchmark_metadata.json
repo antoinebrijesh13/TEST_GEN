@@ -1,0 +1,68 @@
+{
+  "rich": {
+    "rich-919__inspect-183": {
+      "poetry run pytest tests/test_inspect.py::test_broken_call_attr": {
+        "context": {
+          "chain_index": 1,
+          "selector": "tests/test_inspect.py::test_broken_call_attr",
+          "focal_method": "tests.test_inspect.test_broken_call_attr",
+          "triggering_method": "tests.test_inspect.test_broken_call_attr"
+        },
+        "benchmark": {
+          "test_file": "tests/test_inspect.py",
+          "test_function": "test_broken_call_attr",
+          "test_source": "def test_broken_call_attr():\n    class NotCallable:\n        __call__ = 5  # Passes callable() but isn't really callable\n\n        def __repr__(self):\n            return \"NotCallable()\"\n\n    class Foo:\n        foo = NotCallable()\n\n    foo = Foo()\n    assert callable(foo.foo)\n    expected = \"\u256d\u2500 <class 'tests.test_inspect.test_broken_call_attr.<locals>.Foo'> \u2500\u256e\\n\u2502 foo = NotCallable()                                               \u2502\\n\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\\n\"\n    result = render(foo, methods=True, width=100)\n    print(repr(result))\n    assert expected == result",
+          "local_helper_sources": {
+            "render": "def render(obj, methods=False, value=False, width=50) -> str:\n    console = Console(file=io.StringIO(), width=width, legacy_windows=False)\n    inspect(obj, console=console, methods=methods, value=value)\n    return console.file.getvalue()"
+          }
+        },
+        "trigger_case": {
+          "nodeid": "tests/test_inspect.py::test_broken_call_attr",
+          "param_case_id": null,
+          "inputs": null,
+          "statement": "result = render(foo, methods=True, width=100)",
+          "literals": [
+            true,
+            100,
+            5,
+            "NotCallable()",
+            "\u256d\u2500 <class 'tests.test_inspect.test_broken_call_attr.<locals>.Foo'> \u2500\u256e\n\u2502 foo = NotCallable()                                               \u2502\n\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\n"
+          ],
+          "none_defaults": {},
+          "failure_excerpt": "E   assert (\"\u256d\u2500 <class 'tests.test_inspect.test_broken_call_attr.<locals>.Foo'> \u2500\u256e\\n\"\\n '\u2502 foo = NotCallable()                                               \u2502\\n'\\n '\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\\n') == (\"\u256d\u2500 <class 'tests.test_inspect.test_broken_call_attr.<locals>.Foo'> \u2500\u256e\\n\"\\n '\u2502 foo =                                                             \u2502\\n'\\n '\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\\n')\nE       \u256d\u2500 <class 'tests.test_inspect.test_broken_call_attr.<locals>.Foo'> \u2500\u256e\nE     - \u2502 foo =                                                             \u2502\nE     + \u2502 foo = NotCallable()                                               \u2502\nE       \u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f",
+          "statement_call_names": [
+            "render"
+          ],
+          "local_helper_calls": [
+            "render"
+          ]
+        },
+        "guidance": {
+          "fault_condition": "Inspecting an object attribute that passes callable() because it has a __call__ attribute, but that __call__ is not actually callable (e.g., __call__ is an int). With methods=True, rich.inspect should still render the attribute value (repr) rather than omitting it/printing blank.",
+          "mechanism": "Callable detection / method rendering path in rich.inspect: code likely treats the attribute as a method/callable and then fails to obtain a signature or representation, resulting in an empty value being rendered.",
+          "preserve": [
+            "Use rich.inspect via the local render() helper (Console(file=io.StringIO(), width=..., legacy_windows=False))",
+            "Call render(obj, methods=True, width=100)",
+            "An attribute whose __repr__ returns a stable string (\"NotCallable()\")",
+            "The attribute should satisfy callable(attr) even though calling it would fail"
+          ],
+          "avoid": [
+            "Making __call__ a real function/method (would remove the broken-callable condition)",
+            "Using methods=False (may bypass the buggy path)",
+            "Relying on Python-version-specific rendering differences (tests use skip markers elsewhere)"
+          ],
+          "positive_axes": [
+            "Inspect an object with a normal non-callable attribute (e.g., foo = 1) with methods=True; should render the value",
+            "Inspect an object with a genuinely callable attribute (e.g., __call__ defined as a function) with methods=True; should render a def/signature line",
+            "Inspect the same broken-callable attribute with methods=False; should render the attribute value"
+          ],
+          "negative_axes": [
+            "Attribute object where __call__ exists but is non-callable (e.g., __call__ = 5) and methods=True (the triggering condition)",
+            "Any object where callable(x) is True due to a non-callable __call__ attribute and rich.inspect attempts method formatting"
+          ],
+          "standalone_equivalent": "import io\nfrom rich import inspect\nfrom rich.console import Console\n\nclass NotCallable:\n    __call__ = 5\n    def __repr__(self):\n        return \"NotCallable()\"\n\nclass Foo:\n    foo = NotCallable()\n\nconsole = Console(file=io.StringIO(), width=100, legacy_windows=False)\ninspect(Foo(), console=console, methods=True, value=False)\noutput = console.file.getvalue()\n# Expected output contains: \"foo = NotCallable()\""
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "requests": {
+    "requests-4723_utils": {
+      "pytest tests/test_utils.py::test_should_bypass_proxies": {
+        "context": {
+          "chain_index": 1,
+          "selector": "tests/test_utils.py::test_should_bypass_proxies",
+          "focal_method": "requests.utils.should_bypass_proxies",
+          "triggering_method": "requests.utils.is_ipv4_address"
+        },
+        "benchmark": {
+          "test_file": "tests/test_utils.py",
+          "test_function": "test_should_bypass_proxies",
+          "test_source": "def test_should_bypass_proxies(url, expected, monkeypatch):\n    \"\"\"Tests for function should_bypass_proxies to check if proxy\n    can be bypassed or not\n    \"\"\"\n    monkeypatch.setenv('no_proxy', '192.168.0.0/24,127.0.0.1,localhost.localdomain,172.16.1.1, google.com:6000')\n    monkeypatch.setenv('NO_PROXY', '192.168.0.0/24,127.0.0.1,localhost.localdomain,172.16.1.1, google.com:6000')\n    assert should_bypass_proxies(url, no_proxy=None) == expected",
+          "local_helper_sources": {}
+        },
+        "trigger_case": {
+          "nodeid": "tests/test_utils.py::test_should_bypass_proxies[file:///some/path/on/disk-True]",
+          "param_case_id": "file:///some/path/on/disk-True",
+          "inputs": {
+            "url": "file:///some/path/on/disk",
+            "expected": true
+          },
+          "statement": "assert should_bypass_proxies(url, no_proxy=None) == expected",
+          "literals": [
+            "file:///some/path/on/disk",
+            true,
+            null
+          ],
+          "none_defaults": {
+            "no_proxy": null
+          },
+          "failure_excerpt": "E           TypeError: inet_aton() argument 1 must be str, not None\n\nrequests/utils.py:640: TypeError",
+          "statement_call_names": [
+            "should_bypass_proxies"
+          ],
+          "local_helper_calls": []
+        },
+        "guidance": {
+          "fault_condition": "urlparse(url).hostname is None (e.g., non-network schemes like file://), but should_bypass_proxies still calls is_ipv4_address(parsed.hostname), leading to socket.inet_aton(None) TypeError.",
+          "mechanism": "Missing guard for parsed.hostname being None before IPv4/CIDR and hostname-suffix matching logic; should treat such URLs as bypassing proxies (or at least avoid calling inet_aton on None).",
+          "preserve": [
+            "Keep behavior for http/https URLs with hostnames and optional ports",
+            "Keep no_proxy environment-variable parsing (comma-separated, spaces removed)",
+            "Keep CIDR handling via is_valid_cidr/address_in_network for IPv4 hosts",
+            "Keep proxy_bypass(parsed.hostname) call for normal hostnames/IPs, with existing exception handling"
+          ],
+          "avoid": [
+            "Do not call is_ipv4_address with None",
+            "Do not call parsed.hostname.endswith(...) when parsed.hostname is None",
+            "Do not change semantics of matching host_with_port vs host suffix for normal URLs"
+          ],
+          "positive_axes": [
+            {
+              "url": "http://192.168.0.1:5000/",
+              "no_proxy": null
+            },
+            {
+              "url": "http://google.com:6000/",
+              "no_proxy": null
+            },
+            {
+              "url": "http://172.16.1.12:5000/",
+              "no_proxy": null
+            }
+          ],
+          "negative_axes": [
+            {
+              "url": "file:///some/path/on/disk",
+              "no_proxy": null
+            }
+          ],
+          "standalone_equivalent": "import os\nfrom requests.utils import should_bypass_proxies\nos.environ['no_proxy'] = '192.168.0.0/24,127.0.0.1,localhost.localdomain,172.16.1.1, google.com:6000'\nos.environ['NO_PROXY'] = os.environ['no_proxy']\nshould_bypass_proxies('file:///some/path/on/disk', no_proxy=None)"
+        }
+      }
+    }
+  }
+}

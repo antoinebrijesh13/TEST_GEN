@@ -1,0 +1,60 @@
+{
+  "requests": {
+    "requests-3368_models": {
+      "pytest tests/test_requests.py::TestRequests::test_response_chunk_size_type": {
+        "context": {
+          "chain_index": 1,
+          "selector": "tests/test_requests.py::TestRequests::test_response_chunk_size_type",
+          "focal_method": "requests.models.Response.iter_content",
+          "triggering_method": "requests.models.Response.iter_content"
+        },
+        "benchmark": {
+          "test_file": "tests/test_requests.py",
+          "test_function": "TestRequests.test_response_chunk_size_type",
+          "test_source": "def test_response_chunk_size_type(self):\n    \"\"\"Ensure that chunk_size is passed as None or an integer, otherwise\n    raise a TypeError.\n    \"\"\"\n    r = requests.Response()\n    r.raw = io.BytesIO(b'the content')\n    chunks = r.iter_content(1)\n    assert all(len(chunk) == 1 for chunk in chunks)\n\n    r = requests.Response()\n    r.raw = io.BytesIO(b'the content')\n    chunks = r.iter_content(None)\n    assert list(chunks) == [b'the content']\n\n    r = requests.Response()\n    r.raw = io.BytesIO(b'the content')\n    with pytest.raises(TypeError):\n        chunks = r.iter_content(\"1024\")",
+          "local_helper_sources": {}
+        },
+        "trigger_case": {
+          "nodeid": "tests/test_requests.py::TestRequests::test_response_chunk_size_type",
+          "param_case_id": null,
+          "inputs": null,
+          "statement": "chunks = r.iter_content(None)",
+          "literals": [
+            "None"
+          ],
+          "none_defaults": {
+            "chunk_size": null
+          },
+          "failure_excerpt": "tests/test_requests.py:1001: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nself = <Response [None]>, chunk_size = None, decode_unicode = False\n...\n>           raise TypeError(\"chunk_size must be an int, it is instead a %s.\" % type(chunk_size))\nE           TypeError: chunk_size must be an int, it is instead a <class 'NoneType'>.\n\nrequests/models.py:689: TypeError",
+          "statement_call_names": [
+            "r.iter_content"
+          ],
+          "local_helper_calls": []
+        },
+        "guidance": {
+          "fault_condition": "Response.iter_content called with chunk_size=None raises TypeError, but should accept None (treat as reading the whole content in one chunk).",
+          "mechanism": "Type check in Response.iter_content rejects non-int chunk_size; None should be a special-case allowed value for streaming reads.",
+          "preserve": [
+            "Keep raising TypeError for non-int, non-None chunk_size values (e.g., \"1024\").",
+            "Preserve behavior for integer chunk_size (e.g., 1 yields 1-byte chunks).",
+            "Do not change decode_unicode behavior or streaming vs reused-content selection logic beyond what is needed for chunk_size=None."
+          ],
+          "avoid": [
+            "Accepting arbitrary non-int types (e.g., strings) as chunk_size.",
+            "Changing exception types/messages for invalid chunk_size values tested by the suite."
+          ],
+          "positive_axes": [
+            "chunk_size=1 with raw=io.BytesIO(b'the content') returns chunks of length 1",
+            "chunk_size=2 with raw=io.BytesIO(b'the content') returns chunks of length <= 2",
+            "chunk_size=1 with decode_unicode=False (default) preserves bytes output"
+          ],
+          "negative_axes": [
+            "chunk_size=None with raw=io.BytesIO(b'the content') should return [b'the content'] (currently triggers the bug)",
+            "chunk_size=\"1024\" should raise TypeError"
+          ],
+          "standalone_equivalent": "import io, requests\nr = requests.Response()\nr.raw = io.BytesIO(b'the content')\nchunks = r.iter_content(None)\nlist(chunks)  # expected [b'the content']"
+        }
+      }
+    }
+  }
+}

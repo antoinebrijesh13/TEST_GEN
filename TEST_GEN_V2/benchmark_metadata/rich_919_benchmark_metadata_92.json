@@ -1,0 +1,56 @@
+{
+  "rich": {
+    "rich-919__inspect-92": {
+      "poetry run pytest tests/test_inspect.py::test_broken_call_attr": {
+        "context": {
+          "chain_index": 1,
+          "selector": "tests/test_inspect.py::test_broken_call_attr",
+          "focal_method": "inspect",
+          "triggering_method": "_get_signature"
+        },
+        "benchmark": {
+          "test_file": "/home/brijesh13/PIPELINE/BUGS/typebugs/checkout_projects/rich/rich-919__inspect-92/focal/tests/test_inspect.py",
+          "test_function": "test_broken_call_attr",
+          "test_source": "def test_broken_call_attr():\n    class NotCallable:\n        __call__ = 5  # Passes callable() but isn't really callable\n\n        def __repr__(self):\n            return \"NotCallable()\"\n\n    class Foo:\n        foo = NotCallable()\n\n    foo = Foo()\n    assert callable(foo.foo)\n    expected = \"\u256d\u2500 <class 'tests.test_inspect.test_broken_call_attr.<locals>.Foo'> \u2500\u256e\\n\u2502 foo = NotCallable()                                               \u2502\\n\u2570\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u256f\\n\"\n    result = render(foo, methods=True, width=100)\n    print(repr(result))\n    assert expected == result"
+        },
+        "trigger_case": {
+          "nodeid": "tests/test_inspect.py::test_broken_call_attr",
+          "param_case_id": null,
+          "inputs": null,
+          "statement": "    result = render(foo, methods=True, width=100)",
+          "literals": [
+            "True",
+            "100"
+          ],
+          "none_defaults": {},
+          "failure_excerpt": "============================= test session starts ==============================\nplatform linux -- Python 3.8.1, pytest-6.2.1, py-1.9.0, pluggy-0.13.1 -- /home/brijesh13/miniconda3/envs/retrieval_rich-919_env/bin/python\ncachedir: .pytest_cache\nrootdir: /home/brijesh13/PIPELINE/BUGS/typebugs/checkout_projects/rich/rich-919__inspect-92/focal/tests, configfile: pytest.ini\nplugins: cov-2.10.1\ncollecting ... collected 1 item\n\ntests/test_inspect.py::test_broken_call_attr <- ../../../../../../../RETRIEVAL_TEST/typebugs/checkout_projects/rich/rich-919__inspect-92/focal/tests/test_inspect.py FAILED [100%]\n\n=================================== FAILURES ===================================\n____________________________ test_broken_call_attr _____________________________\n\n>   ???\n\n/home/brijesh13/PIPELINE/RETRIEVAL_TEST/typebugs/checkout_projects/rich/rich-919__inspect-92/focal/tests/test_inspect.py:203: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n/home/brijesh13/PIPELINE/RETRIEVAL_TEST/typebugs/checkout_projects/rich/rich-919__inspect-92/focal/tests/test_inspect.py:24: in render\n    ???\nrich/__init__.py:113: in inspect\n    _console.print(_inspect)\nrich/console.py:1202: in print\n    renderables = self._collect_renderables(\nrich/console.py:1067: in _collect_renderables\n    renderable = rich_cast()\nrich/_inspect.py:82: in __rich__\n    RenderGroup(*self._render()),\nrich/_inspect.py:184: in _render\n    _signature_text = self._get_signature(key, value)\nrich/_inspect.py:91: in _get_signature\n    _signature = str(signature(obj)) + \":\"\n/home/brijesh13/miniconda3/envs/retrieval_rich-919_env/lib/python3.8/inspect.py:3093: in signature\n    return Signature.from_callable(obj, follow_wrapped=follow_wrapped)\n/home/brijesh13/miniconda3/envs/retrieval_rich-919_env/lib/python3.8/inspect.py:2842: in from_callable\n    return _signature_from_callable(obj, sigcls=cls,\n/home/brijesh13/miniconda3/envs/retrieval_rich-919_env/lib/python3.8/inspect.py:2383: in _signature_from_callable\n    sig = _signature_from_callable(\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nobj = 5\n\n    def _signature_from_callable(obj, *,\n                                 follow_wrapper_chains=True,\n                                 skip_bound_arg=True,\n                                 sigcls):\n    \n        \"\"\"Private helper function to get signature for arbitrary\n        callable objects.\n        \"\"\"\n    \n        if not callable(obj):\n>           raise TypeError('{!r} is not a callable object'.format(obj))\nE           TypeError: 5 is not a callable object\n\n/home/brijesh13/miniconda3/envs/retrieval_rich-919_env/lib/python3.8/inspect.py:2216: TypeError\n=========================== short test summary info ============================\nFAILED tests/test_inspect.py::test_broken_call_attr - TypeError: 5 is not a c...\n============================== 1 failed in 0.19s ===============================\n"
+        },
+        "guidance": {
+          "fault_condition": "Inspect._render treats an attribute as callable because callable(value) is True, but inspect.signature(value) raises TypeError (e.g., object has non-callable __call__ like __call__ = 5).",
+          "mechanism": "Inspect._get_signature only catches ValueError from inspect.signature; TypeError propagates and crashes rendering when a 'broken callable' is encountered.",
+          "preserve": [
+            "For normal callables, still show 'def <name><signature>:' with highlighting and optional docs",
+            "When methods=False, callable attributes are skipped as before",
+            "Non-callable attributes continue to be rendered via Pretty(value)"
+          ],
+          "avoid": [
+            "Raising/propagating exceptions from inspect.signature during inspection",
+            "Misclassifying broken-callable attributes as methods that must have a signature",
+            "Changing output formatting for valid callables"
+          ],
+          "positive_axes": [
+            "callable(value) True and signature(value) succeeds",
+            "callable(value) True but signature(value) raises TypeError/ValueError -> should not crash; should fall back to Pretty(value) or '(...)'",
+            "callable(obj) True at top-level object inspection"
+          ],
+          "negative_axes": [
+            "Attribute access raises exception (safe_getattr path) should still show error row",
+            "methods=False should not attempt signature for callable attributes",
+            "docs/help toggles should not affect crash behavior"
+          ],
+          "standalone_equivalent": "class NotCallable: __call__=5\nclass Foo: foo=NotCallable()\n# callable(Foo().foo) is True, but inspect.signature(Foo().foo) raises TypeError; Inspect should handle and render foo as a value without crashing."
+        }
+      }
+    }
+  }
+}

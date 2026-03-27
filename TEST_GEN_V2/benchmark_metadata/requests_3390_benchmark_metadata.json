@@ -1,0 +1,56 @@
+{
+  "requests": {
+    "requests-3390_utils": {
+      "pytest tests/test_requests.py::TestRequests::test_header_value_not_str": {
+        "context": {
+          "chain_index": 1,
+          "selector": "tests/test_requests.py::TestRequests::test_header_value_not_str",
+          "focal_method": "get",
+          "triggering_method": "check_header_validity"
+        },
+        "benchmark": {
+          "test_file": "/home/brijesh13/PIPELINE/RTED/data/typebugs/checkout_projects/requests/requests-3390_utils/focal/tests/test_requests.py",
+          "test_function": "test_header_value_not_str",
+          "test_source": "    def test_header_value_not_str(self, httpbin):\n        \"\"\"Ensure the header value is of type string or bytes as\n        per discussion in GH issue #3386\n        \"\"\"\n        headers_int = {'foo': 3}\n        headers_dict = {'bar': {'foo':'bar'}}\n        headers_list = {'baz': ['foo', 'bar']}\n\n        # Test for int\n        with pytest.raises(InvalidHeader):\n            r = requests.get(httpbin('get'), headers=headers_int)\n        # Test for dict\n        with pytest.raises(InvalidHeader):\n            r = requests.get(httpbin('get'), headers=headers_dict)\n        # Test for list\n        with pytest.raises(InvalidHeader):\n            r = requests.get(httpbin('get'), headers=headers_list)"
+        },
+        "trigger_case": {
+          "nodeid": "tests/test_requests.py::TestRequests::test_header_value_not_str",
+          "param_case_id": null,
+          "inputs": null,
+          "statement": "            r = requests.get(httpbin('get'), headers=headers_int)",
+          "literals": [
+            "'get'"
+          ],
+          "none_defaults": {},
+          "failure_excerpt": "============================= test session starts ==============================\nplatform linux -- Python 3.6.13, pytest-6.1.2, py-1.10.0, pluggy-0.13.1 -- /home/brijesh13/miniconda3/envs/requests-3390_env/bin/python\ncachedir: .pytest_cache\nrootdir: /home/brijesh13/PIPELINE/RTED/data/typebugs/checkout_projects/requests/requests-3390_utils/focal\nplugins: httpbin-0.2.0, mock-0.11.0, timeouts-1.1.1, cov-2.12.1\nsetup timeout: 0.0s, execution timeout: 0.0s, teardown timeout: 0.0s\ncollecting ... collected 1 item\n\ntests/test_requests.py::TestRequests::test_header_value_not_str FAILED   [100%]\n\n=================================== FAILURES ===================================\n____________________ TestRequests.test_header_value_not_str ____________________\n\nself = <tests.test_requests.TestRequests object at 0x7da9c5a5e390>\nhttpbin = <function prepare_url.<locals>.inner at 0x7da9c5938b70>\n\n    def test_header_value_not_str(self, httpbin):\n        \"\"\"Ensure the header value is of type string or bytes as\n        per discussion in GH issue #3386\n        \"\"\"\n        headers_int = {'foo': 3}\n        headers_dict = {'bar': {'foo':'bar'}}\n        headers_list = {'baz': ['foo', 'bar']}\n    \n        # Test for int\n        with pytest.raises(InvalidHeader):\n>           r = requests.get(httpbin('get'), headers=headers_int)\n\ntests/test_requests.py:1164: \n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \nrequests/api.py:71: in get\n    return request('get', url, params=params, **kwargs)\nrequests/api.py:57: in request\n    return session.request(method=method, url=url, **kwargs)\nrequests/sessions.py:463: in request\n    prep = self.prepare_request(req)\nrequests/sessions.py:396: in prepare_request\n    hooks=merge_hooks(request.hooks, self.hooks),\nrequests/models.py:297: in prepare\n    self.prepare_headers(headers)\nrequests/models.py:411: in prepare_headers\n    check_header_validity(header)\n_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ \n\nheader = ('foo', 3)\n\n    def check_header_validity(header):\n        \"\"\"Verifies that header value doesn't contain leading whitespace or\n        return characters. This prevents unintended header injection.\n    \n        :param header: tuple, in the format (name, value).\n        \"\"\"\n        name, value = header\n    \n        if isinstance(value, bytes):\n            pat = _CLEAN_HEADER_REGEX_BYTE\n        else:\n            pat = _CLEAN_HEADER_REGEX_STR\n>       if not pat.match(value):\nE       TypeError: expected string or bytes-like object\n\nrequests/utils.py:753: TypeError\n=========================== short test summary info ============================\nFAILED tests/test_requests.py::TestRequests::test_header_value_not_str - Type...\n============================== 1 failed in 0.56s ===============================\n"
+        },
+        "guidance": {
+          "fault_condition": "requests.utils.check_header_validity receives a header tuple (name, value) where value is neither str nor bytes (e.g., int/dict/list). It selects the str regex and calls pat.match(value), raising TypeError instead of requests.exceptions.InvalidHeader.",
+          "mechanism": "Add an explicit type check in check_header_validity: if value is not (str, bytes) then raise InvalidHeader (optionally include header name/type in message) before regex matching.",
+          "preserve": [
+            "Existing behavior for valid str/bytes header values (including current CR/LF/leading-space injection checks)",
+            "Raising InvalidHeader for str/bytes values that fail the clean-header regex",
+            "Byte vs str regex selection logic for bytes/str values"
+          ],
+          "avoid": [
+            "Coercing non-str/bytes header values to str/bytes (would silently accept invalid types)",
+            "Changing exception type to TypeError or ValueError for invalid header values",
+            "Altering regex patterns or their semantics for str/bytes values"
+          ],
+          "positive_axes": [
+            "Header value is str and matches clean-header regex",
+            "Header value is bytes and matches clean-header regex",
+            "Header value is str/bytes but contains leading whitespace or CR/LF -> InvalidHeader"
+          ],
+          "negative_axes": [
+            "Header value is int -> InvalidHeader (not TypeError)",
+            "Header value is dict -> InvalidHeader",
+            "Header value is list/tuple -> InvalidHeader",
+            "Header value is None -> InvalidHeader"
+          ],
+          "standalone_equivalent": "from requests.utils import check_header_validity\nfrom requests.exceptions import InvalidHeader\n\nfor v in (3, {'a': 'b'}, ['x'], None):\n    try:\n        check_header_validity(('X-Test', v))\n        assert False, 'should have raised'\n    except InvalidHeader:\n        pass\n"
+        }
+      }
+    }
+  }
+}
